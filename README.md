@@ -1,6 +1,6 @@
 # Racing4All - Data Acquisition for Sim Racing
 
-Welcome to **Racing4All**! This repository is dedicated to providing tools and scripts for acquiring telemetry and session data from the popular racing simulators **iRacing** and **Assetto Corsa Competizione (ACC)**.
+Welcome to **Racing4All**! This repository is dedicated to providing tools and scripts for acquiring telemetry and session data from the popular racing simulators **iRacing**.
 
 The goal is to centralize programming solutions so that virtual drivers, data engineers, and enthusiasts can extract valuable information from their track sessions—whether for performance analysis, setup development, or just out of curiosity.
 
