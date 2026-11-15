@@ -1,6 +1,6 @@
 # Racing4All - Data Acquisition for Sim Racing
 
-Welcome to **Racing4All**! This repository is dedicated to providing tools and scripts for acquiring telemetry and session data from the popular racing simulators **iRacing** and **Assetto Corsa Competizione (ACC)**.
+Welcome to **Racing4All**! This repository is dedicated to providing tools and scripts for acquiring telemetry and session data from the popular racing simulators **iRacing**.
 
 The goal is to centralize programming solutions so that virtual drivers, data engineers, and enthusiasts can extract valuable information from their track sessions—whether for performance analysis, setup development, or just out of curiosity.
 
@@ -9,7 +9,6 @@ The goal is to centralize programming solutions so that virtual drivers, data en
 Currently, the project provides scripts for the following simulators:
 
 * **iRacing**
-* **Assetto Corsa Competizione (ACC)**
 
 ## ✨ Key Features
 
@@ -67,16 +66,6 @@ Each simulator has its own folder structure and scripts.
     ```
 4.  Data will be displayed in the console or saved to the output file specified in the script.
 
-### For Assetto Corsa Competizione
-
-1.  First, ensure the "Broadcast" option is enabled in ACC's settings menu.
-2.  Navigate to the `acc/` folder.
-3.  Open ACC and start a test session.
-4.  Run the main acquisition script:
-    ```bash
-    python read_acc.py
-    ```
-
 
 
 ## 📁 Repository Structure
@@ -88,9 +77,6 @@ racing4all/
 │   ├── read_iracing.py     # Main script for iRacing
 │   └── ...                     # Other files and modules
 │
-├── acc/
-│   ├── read_acc.py         # Main script for ACC
-│   └── ...                     # Other files and modules
 │
 ├── LICENSE                     # Project's license file
 └── README.md                   # This file
