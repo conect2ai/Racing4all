@@ -1,0 +1,4 @@
+rater_id,batch_id,build_id,consent_accepted,consent_timestamp_ms,years_experience,level,telemetry_use,discipline,device,started_ms,finished_ms,n_answered,n_total
+R91,poc-TEST-p1,poc-TEST,1,1792790498243,7,avancado,regularmente,ambos,desktop,1792790498245,1792790498268,14,14
+R92,poc-TEST-p1,poc-TEST,1,1792790483432,7,avancado,regularmente,ambos,desktop,1792790483433,1792790483447,14,14
+R93,poc-TEST-p1,poc-TEST,1,1792790490963,7,avancado,regularmente,ambos,desktop,1792790490965,1792790490990,14,14

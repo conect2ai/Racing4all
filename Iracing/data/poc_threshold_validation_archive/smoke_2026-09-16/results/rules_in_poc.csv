@@ -1,0 +1,13 @@
+Rule_ID,behavior,in_labeling,reason
+BRAKING_POINT_MISMATCH,brake_point_differs,True,"weak criterion (|delta|=-0.5, p=0.869281045751634) but not redundant -- kept"
+OVER_BRAKING_PEAK,over_braking,True,"weak criterion (|delta|=0.536, p=0.06339869281045751) but not redundant -- kept"
+LOW_BRAKE_EFFICIENCY,,False,criterion-only (RULE_BEHAVIOR = None)
+AGGRESSIVE_UNSTABLE_BRAKE,brake_application_abrupt,True,"weak criterion (|delta|=0.556, p=0.08210784313725492) but not redundant -- kept"
+ENTRY_OVER_SLOW,entry_too_slow,True,"weak criterion (|delta|=0.278, p=0.1922538246067658) but not redundant -- kept"
+LATE_ROTATION,rotation_after_vmin,True,"weak criterion (|delta|=0.025, p=0.482700306229718) but not redundant -- kept"
+POOR_TRAIL_BRAKING,no_trail_braking,True,"weak criterion (|delta|=0.289, p=0.24877450980392157) but not redundant -- kept"
+STEER_EFFICIENCY,excess_steering,True,"weak criterion (|delta|=0.111, p=0.411764705882353) but not redundant -- kept"
+ROTATION_INEFFICIENT,,False,criterion-only (RULE_BEHAVIOR = None)
+THROTTLE_STEER_CONFLICT,throttle_with_steering,True,"weak criterion (|delta|=0.321, p=0.19084967320261437) but not redundant -- kept"
+LATE_THROTTLE_LOW_SPEED,throttle_hesitation_slow_exit,True,"weak criterion (|delta|=0.2, p=0.3272058823529412) but not redundant -- kept"
+EXIT_SPEED_LEGACY,exit_slow_no_brake,True,"weak criterion (|delta|=0.5, p=0.16339869281045752) but not redundant -- kept"

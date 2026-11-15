@@ -72,25 +72,31 @@ está fixado no código antes de qualquer rótulo existir, não é ajustado post
 - `.ibt` originais em `G:/Meu Drive/Estudos/Datasets - Simracing/...` (ver
   `config/datasets.py`) — não estão no repositório.
 
-## Status desta implementação (ver commits para detalhes por notebook)
+## Status desta implementação (2026-10-23)
 
-- **`00_core.ipynb`**: executado com um subconjunto real pequeno (3 stints, decisão
-  do usuário para não gastar os 10-20 min da carga completa nesta sessão). O sanity
-  check contra `heuristic_activations_long.csv` do v3 bateu exatamente (47/47) nesse
-  subconjunto. **Para usar a POC de verdade, rode `00_core.ipynb` com
-  `RUN_FULL_BUILD = True`** antes de tudo o mais.
-- **`01`, `02`**: executados de ponta a ponta contra esse mesmo cache parcial (dados
-  reais, não sintéticos) — a lógica está validada, mas os números (kappa, Cliff's delta,
-  poda, amostra de 36 painéis em vez de 180) não são conclusivos até rodar com o cache
-  completo.
-- **`03`**: interface construída e validada (cria `labels_poc.csv` com 36 hashes
-  reais); nenhuma rotulagem humana foi realizada nesta sessão.
-- **`04`**: para corretamente no guard de `< 100 rótulos` (0 rótulos existentes). As
-  células de análise foram verificadas offline contra a telemetria real cacheada usando
-  um conjunto de rótulos sintético apenas em memória (nunca gravado em `labels_poc.csv`
-  nem versionado) — todas rodaram sem erro. Precisam ser executadas de novo, do início,
-  depois de coletar rótulos reais.
+- **`00_core`**: `RUN_FULL_BUILD = True`, cache completo (54 voltas; 700 pares de setor
+  cross-driver + 140 "B vs. B (self)"). Funções de descritor/alinhamento sincronizadas com
+  `heuristics_activation_pipeline_v2.ipynb` (commit `55866a4`: derivadas e `TrailOverlap`
+  sobre o `t_rel` real; `t_rel` ancorado cronologicamente). Sanity check: **1810 = 1810**
+  ativações do v3. `THRESHOLD_SPEC`/`DESC_SPEC` inalterados.
+- **`01`**: modo completo, artefatos em `data/poc_threshold_validation/results/`. As 10
+  regras com comportamento entram em `rules_in_poc.csv` (nenhuma redundante: Jaccard máx.
+  0,50).
+- **`02`**: amostra completa (180 painéis, 53 self) em `data/poc_threshold_validation_full/`
+  (`panels/`, `blind_map.csv`). Eixo x = posição no setor (0–1), rótulos em português.
+  A amostra do smoke test continua em `data/poc_threshold_validation/` (com os 36 rótulos
+  de `labels_poc.csv`) e em `data/poc_threshold_validation_archive/smoke_2026-09-16/`.
+- **`03`**: além do instrumento `ipywidgets`, gera o **instrumento HTML autocontido**
+  (`labeling_tool/dist/labeling_part1..4.html`, 37–38 painéis + 4 repetidos cada, sem
+  "B vs. A") e a versão de teste `labeling_TEST_part1.html`. Código em
+  `labeling_tool/html_builder.py` + `template.html`. **Pendente:** respostas comentadas
+  dos 3 painéis de treino em `labeling_tool/training_panels.json` e o texto do TCLE.
+- **`04`**: lê N `labels_*.csv` do HTML (`ANALYSIS_MODE = "real"` → `.../full/labels/`;
+  `"test"` → `.../full/labels_test/`), rótulo de consenso por maioria, κ regra × humano
+  (consenso e por avaliador), κ inter-avaliador (Cohen/Fleiss), consistência
+  intra-avaliador. Com < 100 painéis roda em modo EXPLORATORY e o go/no-go sai
+  INCONCLUSIVO. Executado em modo `"test"` com 3 avaliadores simulados.
 
-Próximos passos para uma rodada real: `00_core` com `RUN_FULL_BUILD = True` → `01` → `02`
-(agora com universo completo, deve atingir os 180 pares e as cotas de ≥30) → sessões de
-rotulagem em `03` até ≥100 rótulos → `04`.
+Fluxo de coleta: enviar `labeling_partN.html` ao avaliador (código R01, R02…) → ele
+exporta `labels_R01_poc-v1-pN.csv` + `profile_…csv` → copiar para
+`data/poc_threshold_validation_full/labels/` → `04` com `ANALYSIS_MODE = "real"`.

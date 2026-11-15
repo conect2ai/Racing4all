@@ -1,0 +1,39 @@
+{
+ "build_id": "poc-TEST",
+ "created_utc": "2026-10-23T22:04:28.779750+00:00",
+ "test_mode": true,
+ "file_prefix": "labeling_TEST",
+ "training_hashes": [
+  "38a77e2b74",
+  "11e8539e88"
+ ],
+ "image_formats": {
+  "png": 14
+ },
+ "max_image_kb": 116.1,
+ "parts": [
+  {
+   "part": 1,
+   "batch_id": "poc-TEST-p1",
+   "file": "labeling_TEST_part1.html",
+   "n_panels": 12,
+   "n_repeats": 2,
+   "size_mb": 1.44,
+   "sha256": "0960a94082e91d640843f68d6dda9fe3449a0f395c9eebd31be241617e6d7bb4",
+   "panel_hashes": [
+    "731e16cb09",
+    "293ac69bbb",
+    "7004a66ff5",
+    "bd2835a60f",
+    "8e5f6ffe34",
+    "f4d89e34bc",
+    "0f842174b6",
+    "9929f1c2e4",
+    "cf186bf106",
+    "bae2303733",
+    "0a8083f0a6",
+    "3ba12a68d8"
+   ]
+  }
+ ]
+}
