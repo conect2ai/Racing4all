@@ -1,7 +1,7 @@
 {
  "build_id": "poc-v2",
  "instrument_version": "poc-v2",
- "created_utc": "2026-12-12T21:59:27.976136+00:00",
+ "created_utc": "2026-12-12T22:31:14.293973+00:00",
  "test_mode": true,
  "file_prefix": "labeling_v2_R00_retest_PREVIEW",
  "training_hashes": [
@@ -21,7 +21,7 @@
    "n_panels": 74,
    "n_repeats": 7,
    "size_mb": 5.73,
-   "sha256": "1e3cdf6e6f563ea2f406f4b2b4300d379a4b84157d87699636e5250884b4408c",
+   "sha256": "f802ed6295e64f83028f5b0bded64f654156470cb04b52e6469fd7a516233518",
    "panel_hashes": [
     "c0e6aa2385",
     "442a1b3b3a",
