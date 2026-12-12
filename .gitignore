@@ -2,15 +2,8 @@
 *.pyc
 __pycache__/
 .ipynb_checkpoints/
+*.csv
 
 # Analysis outputs (figures/csv) stay local only, not on GitHub
 Iracing/img/
 
-# POC threshold validation: telemetry-derived cache, blind panels and
-# analysis results stay local only (regenerable from the .ibt originals via
-# 00_core.ipynb-04_analysis.ipynb). blind_map.csv and labels_poc.csv ARE
-# versioned on purpose (blind_map.csv per prompt.md; labels_poc.csv is
-# irreplaceable human labeling work).
-Iracing/data/poc_threshold_validation/cache/
-Iracing/data/poc_threshold_validation/panels/
-Iracing/data/poc_threshold_validation/results/
