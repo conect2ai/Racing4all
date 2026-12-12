@@ -7,3 +7,7 @@ __pycache__/
 # Analysis outputs (figures/csv) stay local only, not on GitHub
 Iracing/img/
 
+
+# Local caches (pickle/parquet) never go to GitHub
+*.pkl
+*.parquet

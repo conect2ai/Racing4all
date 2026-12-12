@@ -12,10 +12,57 @@ import hashlib
 import io
 import json
 import math
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 TEMPLATE_PATH = Path(__file__).with_name("template.html")
+
+# Text markers that must never reach a real (non-test) build.
+PLACEHOLDER_MARKERS = ("[PREENCHER", "[REVISAR", "PLACEHOLDER")
+
+
+class PlaceholderError(ValueError):
+    """Raised when a non-test build still carries placeholder / draft text."""
+
+
+# --------------------------------------------------------------------------- guards
+def find_placeholders(obj, path: str = "payload") -> list[tuple[str, str]]:
+    """Walk a payload (dict/list/str) and return [(json_path, marker)] for every string
+    containing a PLACEHOLDER_MARKERS entry. Image data URIs are skipped."""
+    hits: list[tuple[str, str]] = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == "img":
+                continue
+            hits += find_placeholders(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            hits += find_placeholders(v, f"{path}[{i}]")
+    elif isinstance(obj, str):
+        hits += [(path, m) for m in PLACEHOLDER_MARKERS if m in obj]
+    return hits
+
+
+def assert_no_placeholders(payload: dict) -> None:
+    """Abort a real build whose payload still contains placeholder text."""
+    hits = find_placeholders(payload)
+    if hits:
+        lines = "\n".join(f"  - {p}: contains {m!r}" for p, m in hits)
+        raise PlaceholderError(
+            "Real build aborted (test_mode=False): the payload still contains placeholder/draft "
+            f"text in {len(hits)} place(s):\n{lines}\n"
+            "Replace the TCLE (consent_html), review the training comments (remove '[REVISAR]') "
+            "and fill every '[PREENCHER' before building the files sent to raters.")
+
+
+def extract_payload(html_path: Path) -> dict:
+    """Read the JSON payload back from a built HTML file (used to diff instrument versions)."""
+    html = Path(html_path).read_text(encoding="utf-8")
+    m = re.search(r'<script id="payload" type="application/json">(.*?)</script>', html, flags=re.S)
+    if not m:
+        raise ValueError(f"{html_path}: payload <script> not found")
+    return json.loads(m.group(1))   # "<\/" written by _render is a valid JSON escape for "</"
 
 
 # --------------------------------------------------------------------------- images
@@ -88,16 +135,42 @@ def build_labeling_html(*, panel_paths: dict[str, Path], batches: list[list[str]
                         confidence_definition: str, file_prefix: str = "labeling",
                         repeat_frac: float = 0.10, min_repeat_gap: int = 8, sec_per_panel: int = 40,
                         max_kb: int = 120, max_mb: float = 25.0, test_mode: bool = False,
-                        extra_js: str = "") -> list[dict]:
+                        extra_js: str = "", instrument_version: str | None = None,
+                        general_note_html: str = "", batch_ids: list[str] | None = None,
+                        overwrite: bool = False) -> list[dict]:
     """Write one HTML per batch into out_dir and a manifest.json. Returns the manifest parts.
 
     panel_paths : hash -> PNG path (every hash in batches/training must be present)
     training    : [{"hash", "answer_items": [behavior ids or "none"], "comment": html}]
     items       : [{"id", "label", "definition" (html), "group"}]
     groups      : [{"id", "label"}] in display order
-    A batch whose embedded size would exceed max_mb is split in two (recursively).
+    instrument_version : written to every exported CSV row (defaults to build_id)
+    general_note_html  : fixed note shown on top of the training/labeling screens ("" = none)
+    batch_ids   : explicit batch ids (one per batch); default f"{build_id}-p{i}"
+    overwrite   : False -> refuse to replace existing HTML/manifest files (protects shipped builds)
+    A batch whose embedded size would exceed max_mb is split in two (recursively), except
+    when batch_ids is given (ids must stay stable) -- then an oversize batch raises.
+    With test_mode=False the build aborts (PlaceholderError) if any text still contains a
+    PLACEHOLDER_MARKERS entry -- checked before any file is written.
     """
     out_dir = Path(out_dir)
+    instrument_version = instrument_version or build_id
+    if batch_ids is not None and len(batch_ids) != len(batches):
+        raise ValueError(f"batch_ids has {len(batch_ids)} ids for {len(batches)} batches")
+
+    # Placeholder guard on everything except the images (fail fast, nothing written yet).
+    if not test_mode:
+        assert_no_placeholders({"items": items, "groups": groups, "training": training,
+                                "consent_html": consent_html, "how_to_read_html": how_to_read_html,
+                                "none_definition": none_definition,
+                                "confidence_definition": confidence_definition,
+                                "general_note_html": general_note_html, "build_id": build_id,
+                                "batch_ids": batch_ids or []})
+
+    manifest_path = out_dir / f"{file_prefix}_manifest.json"
+    if not overwrite and manifest_path.exists():
+        raise FileExistsError(f"{manifest_path} already exists -- refusing to overwrite a previous build "
+                              f"(pass overwrite=True only for preview/test builds).")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     cache: dict[str, tuple[str, int, str]] = {}
@@ -119,6 +192,9 @@ def build_labeling_html(*, panel_paths: dict[str, Path], batches: list[list[str]
         b = stack.pop(0)
         est = training_bytes + sum(len(enc(h)[0]) for h in b) + 200_000
         if est > max_mb * 1024 * 1024 and len(b) > 1:
+            if batch_ids is not None:
+                raise ValueError(f"a batch of {len(b)} panels exceeds max_mb={max_mb} and explicit "
+                                 f"batch_ids cannot be split; raise max_mb or pass smaller batches")
             mid = len(b) // 2
             stack[0:0] = [b[:mid], b[mid:]]
         else:
@@ -127,9 +203,10 @@ def build_labeling_html(*, panel_paths: dict[str, Path], batches: list[list[str]
     parts = []
     n_parts = len(sized)
     for i, b in enumerate(sized, start=1):
-        batch_id = f"{build_id}-p{i}"
+        batch_id = batch_ids[i - 1] if batch_ids is not None else f"{build_id}-p{i}"
         payload = {
             "title": title, "build_id": build_id, "batch_id": batch_id, "part": i, "n_parts": n_parts,
+            "instrument_version": instrument_version, "general_note_html": general_note_html,
             "test_mode": bool(test_mode), "sec_per_panel": sec_per_panel,
             "n_repeats": int(round(len(b) * repeat_frac)), "min_repeat_gap": min_repeat_gap,
             "items": items, "groups": groups, "none_definition": none_definition,
@@ -138,10 +215,14 @@ def build_labeling_html(*, panel_paths: dict[str, Path], batches: list[list[str]
             "training": training_payload,
             "panels": [{"hash": h, "img": enc(h)[0]} for h in b],
         }
+        if not test_mode:
+            assert_no_placeholders(payload)   # final check on the exact payload shipped
         html = _render(payload, f"{title} — lote {i}/{n_parts}", extra_js)
         path = out_dir / f"{file_prefix}_part{i}.html"
-        path.write_text(html, encoding="utf-8")
+        if not overwrite and path.exists():
+            raise FileExistsError(f"{path} already exists -- refusing to overwrite a previous build.")
         data = html.encode("utf-8")
+        path.write_bytes(data)   # exact bytes: the manifest sha256 matches the file (no CRLF translation)
         parts.append({"part": i, "batch_id": batch_id, "file": path.name, "n_panels": len(b),
                       "n_repeats": payload["n_repeats"], "size_mb": round(len(data) / 2**20, 2),
                       "sha256": hashlib.sha256(data).hexdigest(), "panel_hashes": b})
@@ -150,11 +231,12 @@ def build_labeling_html(*, panel_paths: dict[str, Path], batches: list[list[str]
     for _, nbytes, fmt in cache.values():
         fmt_counts[fmt] = fmt_counts.get(fmt, 0) + 1
     manifest = {
-        "build_id": build_id, "created_utc": datetime.now(timezone.utc).isoformat(), "test_mode": test_mode,
+        "build_id": build_id, "instrument_version": instrument_version,
+        "created_utc": datetime.now(timezone.utc).isoformat(), "test_mode": test_mode,
         "file_prefix": file_prefix, "training_hashes": [t["hash"] for t in training],
         "image_formats": fmt_counts,
         "max_image_kb": round(max(n for _, n, _ in cache.values()) / 1024, 1) if cache else 0,
         "parts": parts,
     }
-    (out_dir / f"{file_prefix}_manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     return parts
